@@ -6,10 +6,18 @@ import { incrementPage } from "../../../services/incrementPage";
 import { Spinner } from "../../Spiner/Spiner";
 import { useGetTrendingMoviesQuery } from "../../../services/tmdbApi";
 import { toast } from "sonner";
+import {
+  readListSnapshot,
+  saveListSnapshot,
+  useRestoreListScroll,
+} from "../../../utils/listRestoration";
+
+const MOVIES_LIST_KEY = "filmial:list:movies";
 
 export const Movies = () => {
-  const [movies, setMovies] = useState([]);
-  const [page, setPage] = useState(1);
+  const [initialSnapshot] = useState(() => readListSnapshot(MOVIES_LIST_KEY));
+  const [movies, setMovies] = useState(initialSnapshot.items);
+  const [page, setPage] = useState(initialSnapshot.page);
   const {
     currentData,
     isLoading,
@@ -17,6 +25,11 @@ export const Movies = () => {
     isError,
     refetch,
   } = useGetTrendingMoviesQuery(page);
+  useRestoreListScroll(MOVIES_LIST_KEY, movies.length > 0);
+
+  useEffect(() => {
+    saveListSnapshot(MOVIES_LIST_KEY, movies, page);
+  }, [movies, page]);
 
   useEffect(() => {
     if (isError) {

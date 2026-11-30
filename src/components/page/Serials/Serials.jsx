@@ -5,12 +5,25 @@ import { Button } from "../../Button/Button";
 import { incrementPage } from "../../../services/incrementPage";
 import { Spinner } from "../../Spiner/Spiner";
 import { useGetPopularSeriesQuery } from "../../../services/tmdbApi";
+import {
+  readListSnapshot,
+  saveListSnapshot,
+  useRestoreListScroll,
+} from "../../../utils/listRestoration";
+
+const SERIALS_LIST_KEY = "filmial:list:serials";
 
 export const Serials = () => {
-  const [tvSeries, setTvSeries] = useState([]);
-  const [page, setPage] = useState(1);
+  const [initialSnapshot] = useState(() => readListSnapshot(SERIALS_LIST_KEY));
+  const [tvSeries, setTvSeries] = useState(initialSnapshot.items);
+  const [page, setPage] = useState(initialSnapshot.page);
   const { currentData, isLoading, isFetching, isError, refetch } =
     useGetPopularSeriesQuery(page);
+  useRestoreListScroll(SERIALS_LIST_KEY, tvSeries.length > 0);
+
+  useEffect(() => {
+    saveListSnapshot(SERIALS_LIST_KEY, tvSeries, page);
+  }, [tvSeries, page]);
 
   useEffect(() => {
     if (!isError) return;

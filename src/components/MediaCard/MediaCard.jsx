@@ -1,13 +1,18 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Film, Star } from "lucide-react";
+import { Check, Film, Star } from "lucide-react";
 import { MediaActions } from "../MediaActions/MediaActions";
+import { useAppSelector } from "../../app/hooks";
+import { selectIsWatched } from "../../features/watched/watchedSlice";
 
 export const MediaCard = ({ items, linkTo }) => {
   const [hasPoster, setHasPoster] = useState(Boolean(items.poster_path));
   const title = items.title || items.name || "Без назви";
   const releaseDate = items.release_date || items.first_air_date;
   const releaseYear = releaseDate ? releaseDate.slice(0, 4) : null;
+  const isWatched = useAppSelector((state) =>
+    selectIsWatched(state, items.id),
+  );
 
   return (
     <article
@@ -45,6 +50,16 @@ export const MediaCard = ({ items, linkTo }) => {
                   {items.vote_average.toFixed(1)}
                 </span>
               )}
+
+            {isWatched && (
+              <span
+                className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-lg border border-emerald-300/20 bg-emerald-500 px-2 py-1 text-xs font-bold text-white shadow-lg shadow-emerald-950/30"
+                title="Переглянуто"
+              >
+                <Check size={13} strokeWidth={3} aria-hidden="true" />
+                Переглянуто
+              </span>
+            )}
 
             <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-slate-950/90 to-transparent" />
           </div>

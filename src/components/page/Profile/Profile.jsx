@@ -5,12 +5,14 @@ import { confirmWithToast } from "../../../utils/confirmWithToast";
 import {
   Bookmark,
   CheckCircle2,
+  Clapperboard,
   Clock3,
   Heart,
   ListVideo,
   Pencil,
   Plus,
   Trash2,
+  Users,
   X,
   Check,
 } from "lucide-react";
@@ -73,6 +75,8 @@ const ProfileMediaCard = ({ mediaId }) => {
 export const Profile = () => {
   const dispatch = useAppDispatch();
   const profile = useSelector(selectUserProfile);
+  const [activeProfileSection, setActiveProfileSection] =
+    useState("library");
   const favorites = useSelector((state) => state.favorites.byMediaId);
   const watched = useSelector((state) => state.watched.byMediaId);
   const watchLater = useSelector((state) => state.watchLater.byMediaId);
@@ -190,60 +194,101 @@ export const Profile = () => {
   );
 
   const activeMediaIds = collections[activeTab] || [];
+  const profileSections = [
+    { id: "library", label: "Медіатека", icon: Bookmark },
+    { id: "lists", label: "Мої списки", icon: ListVideo },
+    { id: "friends", label: "Друзі", icon: Users },
+    { id: "groups", label: "Кінодобірки", icon: Clapperboard },
+  ];
 
   return (
     <div className="mx-auto w-full max-w-6xl py-6 sm:py-10">
-      <section className="mb-8 overflow-hidden rounded-3xl border border-slate-800 bg-slate-900/80">
-        <div className="h-28 bg-gradient-to-r from-slate-950 via-blue-950/40 to-slate-900 sm:h-36" />
-        <div className="relative px-5 pb-6 sm:px-8">
-          <UserAvatar
-            photoURL={profile?.photoURL}
-            fallbackText={(profile?.displayName || "К").charAt(0).toUpperCase()}
-            imageClassName="-mt-12 h-24 w-24 rounded-full border-4 border-slate-900 object-cover shadow-xl"
-            fallbackClassName="-mt-12 flex h-24 w-24 items-center justify-center rounded-full border-4 border-slate-900 bg-blue-500 text-3xl font-bold text-white shadow-xl"
-          />
+      <section className="mb-6 overflow-hidden rounded-3xl border border-slate-800 bg-slate-900/80">
+        <div className="h-20 bg-gradient-to-r from-slate-950 via-blue-950/50 to-slate-900 sm:h-24" />
+        <div className="relative px-5 pb-5 sm:px-7">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div className="flex min-w-0 items-end gap-4">
+              <UserAvatar
+                photoURL={profile?.photoURL}
+                fallbackText={(profile?.displayName || "К").charAt(0).toUpperCase()}
+                imageClassName="-mt-10 h-20 w-20 shrink-0 rounded-2xl border-4 border-slate-900 object-cover shadow-xl sm:h-24 sm:w-24"
+                fallbackClassName="-mt-10 flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border-4 border-slate-900 bg-blue-500 text-3xl font-bold text-white shadow-xl sm:h-24 sm:w-24"
+              />
+              <div className="min-w-0 pb-1">
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-300">
+                  Особистий профіль
+                </p>
+                <h1 className="mt-1 truncate text-2xl font-bold text-white sm:text-3xl">
+                  {profile?.displayName || "Користувач"}
+                </h1>
+                {profile?.username && (
+                  <p className="mt-1 text-sm text-slate-400">@{profile.username}</p>
+                )}
+              </div>
+            </div>
 
-          <h1 className="mt-4 text-2xl font-bold text-white sm:text-3xl">
-            {profile?.displayName || "Користувач"}
-          </h1>
-          <p className="mt-1 text-sm text-slate-400">Особистий профіль</p>
-          {profile?.username && (
-            <p className="mt-1 text-sm text-blue-300">@{profile.username}</p>
-          )}
-
-          <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {tabs.map(({ id, label, icon: Icon }) => (
-              <button
-                type="button"
-                key={id}
-                onClick={() => setActiveTab(id)}
-                className={`flex min-h-20 flex-col items-start justify-between rounded-2xl border p-4 text-left transition-colors ${
-                  activeTab === id
-                    ? "border-blue-400/50 bg-blue-500/10"
-                    : "border-slate-800 bg-slate-950/40 hover:border-slate-700"
-                }`}>
-                <Icon
-                  size={18}
-                  className={
-                    activeTab === id ? "text-blue-400" : "text-slate-500"
-                  }
-                />
-                <span className="mt-3">
-                  <strong className="block text-lg text-white">
+            <div className="grid grid-cols-4 divide-x divide-slate-800 overflow-hidden rounded-2xl border border-slate-800 bg-slate-950/40">
+              {tabs.map(({ id, label }) => (
+                <div key={id} className="px-3 py-2 text-center sm:min-w-20">
+                  <strong className="block text-base text-white">
                     {collections[id].length}
                   </strong>
-                  <span className="text-xs text-slate-400">{label}</span>
-                </span>
-              </button>
-            ))}
+                  <span className="hidden text-[11px] text-slate-500 sm:block">
+                    {label}
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </section>
 
+      <nav
+        className="mb-6 grid grid-cols-2 gap-2 rounded-2xl border border-slate-800 bg-slate-900/60 p-2 sm:grid-cols-4"
+        aria-label="Розділи профілю"
+      >
+        {profileSections.map(({ id, label }) => (
+          <button
+            type="button"
+            key={id}
+            onClick={() => setActiveProfileSection(id)}
+            aria-current={activeProfileSection === id ? "page" : undefined}
+            className={`flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold transition-colors ${
+              activeProfileSection === id
+                ? "bg-blue-500 text-white shadow-lg shadow-blue-950/20"
+                : "text-slate-400 hover:bg-slate-800 hover:text-white"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+
+      {activeProfileSection === "library" && (
+        <>
       <section className="mb-8">
-        <h2 className="mb-4 text-xl font-bold text-white">
-          {tabs.find((tab) => tab.id === activeTab)?.label}
-        </h2>
+        <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <h2 className="text-xl font-bold text-white">
+            {tabs.find((tab) => tab.id === activeTab)?.label}
+          </h2>
+          <div className="flex flex-wrap gap-2">
+            {tabs.map(({ id, label }) => (
+              <button
+                type="button"
+                key={id}
+                onClick={() => setActiveTab(id)}
+                aria-pressed={activeTab === id}
+                className={`inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 text-xs font-semibold transition-colors ${
+                  activeTab === id
+                    ? "border-blue-400/40 bg-blue-500/15 text-blue-200"
+                    : "border-slate-800 bg-slate-900/60 text-slate-400 hover:border-slate-700 hover:text-white"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
         {activeMediaIds.length ? (
           <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 md:grid-cols-4 xl:grid-cols-5">
             {activeMediaIds.map((mediaId) => (
@@ -259,7 +304,11 @@ export const Profile = () => {
           </div>
         )}
       </section>
+        </>
+      )}
 
+      {activeProfileSection === "lists" && (
+        <>
       <section className="mb-8">
         <h2 className="mb-3 flex items-center gap-2 text-lg font-bold text-white">
           <ListVideo size={20} className="text-blue-400" />
@@ -397,9 +446,11 @@ export const Profile = () => {
           )}
         </section>
       )}
+        </>
+      )}
 
-      <UserConnections />
-      <SharedMovieGroups />
+      {activeProfileSection === "friends" && <UserConnections />}
+      {activeProfileSection === "groups" && <SharedMovieGroups />}
     </div>
   );
 };

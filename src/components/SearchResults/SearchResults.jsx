@@ -1,26 +1,45 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { MediaList } from "../MediaList/MediaList";
 import { Button } from "../Button/Button";
 import { Spinner } from "../Spiner/Spiner";
 import { useSearchMultiQuery } from "../../services/tmdbApi";
 import { toast } from "sonner";
+import {
+  readListSnapshot,
+  saveListSnapshot,
+  useRestoreListScroll,
+} from "../../utils/listRestoration";
 
 export const SearchResults = () => {
   const [searchParams] = useSearchParams();
   const query = searchParams.get("query") || "";
+  const listKey = `filmial:list:search:${query}`;
+  const [initialSnapshot] = useState(() => readListSnapshot(listKey));
 
-  const [result, setResult] = useState([]);
-  const [page, setPage] = useState(1);
+  const [result, setResult] = useState(initialSnapshot.items);
+  const [page, setPage] = useState(initialSnapshot.page);
   const [totalPages, setTotalPages] = useState(1);
+  const previousQuery = useRef(query);
   const { currentData, isLoading, isFetching, isError, refetch } =
     useSearchMultiQuery({ query, page }, { skip: !query });
+  useRestoreListScroll(listKey, result.length > 0);
 
   useEffect(() => {
-    setResult([]);
-    setPage(1);
-    setTotalPages(1);
+    if (previousQuery.current !== query) {
+      previousQuery.current = query;
+      const nextSnapshot = readListSnapshot(
+        `filmial:list:search:${query}`,
+      );
+      setResult(nextSnapshot.items);
+      setPage(nextSnapshot.page);
+      setTotalPages(1);
+    }
   }, [query]);
+
+  useEffect(() => {
+    saveListSnapshot(listKey, result, page);
+  }, [listKey, result, page]);
 
   useEffect(() => {
     if (!isError) return;
