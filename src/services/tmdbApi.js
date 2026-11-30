@@ -122,6 +122,18 @@ export const tmdbApi = createApi({
         params: withLanguage(),
       }),
     }),
+    getPersonDetails: builder.query({
+      query: (id) => ({
+        url: `person/${id}`,
+        params: withLanguage(),
+      }),
+    }),
+    getPersonCombinedCredits: builder.query({
+      query: (id) => ({
+        url: `person/${id}/combined_credits`,
+        params: withLanguage(),
+      }),
+    }),
     getSeasonDetails: builder.query({
       query: ({ id, seasonNumber }) => ({
         url: `tv/${id}/season/${seasonNumber}`,
@@ -162,6 +174,8 @@ export const {
   useGetMediaVideosQuery,
   useGetMovieWatchProvidersQuery,
   useGetMediaCreditsQuery,
+  useGetPersonDetailsQuery,
+  useGetPersonCombinedCreditsQuery,
   useGetSeasonDetailsQuery,
   useGetSeriesSeasonsQuery,
 } = tmdbApi;

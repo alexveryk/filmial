@@ -10,10 +10,10 @@ import {
   ListPlus,
   MapPin,
   Play,
-  UserRound,
   Wallet,
   X,
 } from "lucide-react";
+import { ActorCard } from "../ActorCard/ActorCard";
 import { useAppDispatch, useAppSelector } from "../../app/hooks";
 import {
   selectIsFavorite,
@@ -958,37 +958,7 @@ export const MediaDetails = () => {
         ) : cast.length > 0 ? (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
             {cast.map((actor) => (
-              <article
-                key={actor.id}
-                className="min-w-0 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/80 transition-colors hover:border-slate-700">
-                {actor.profilePath ? (
-                  <img
-                    className="aspect-[2/3] w-full object-cover"
-                    src={`${imageBaseUrl}/w185${actor.profilePath}`}
-                    alt={actor.name ? `Фото актора ${actor.name}` : "Актор"}
-                    loading="lazy"
-                  />
-                ) : (
-                  <div className="flex aspect-[2/3] w-full items-center justify-center bg-slate-800 text-slate-600">
-                    <UserRound size={48} strokeWidth={1.2} aria-hidden="true" />
-                    <span className="sr-only">Фото актора недоступне</span>
-                  </div>
-                )}
-                <div className="p-3 sm:p-4">
-                  <h3 className="line-clamp-2 text-sm font-bold leading-5 text-white sm:text-base">
-                    {actor.name || "Ім'я невідоме"}
-                  </h3>
-                  {actor.originalName &&
-                    actor.originalName !== actor.name && (
-                      <p className="mt-1 line-clamp-1 text-xs text-slate-500">
-                        {actor.originalName}
-                      </p>
-                    )}
-                  <p className="mt-2 line-clamp-2 text-xs leading-5 text-blue-300 sm:text-sm">
-                    {actor.character}
-                  </p>
-                </div>
-              </article>
+              <ActorCard key={actor.id} actor={actor} />
             ))}
           </div>
         ) : (
