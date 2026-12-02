@@ -577,21 +577,6 @@ export const MediaDetails = () => {
                     : "Трейлер недоступний"}
               </button>
 
-              <button
-                type="button"
-                onClick={mediaIsReleased ? () => dispatch(toggleWatched(id)) : undefined}
-                disabled={!mediaIsReleased}
-                aria-pressed={watched}
-                title={mediaIsReleased ? "Позначити перегляд" : "Тайтл ще не вийшов"}
-                className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400 ${
-                  watched
-                    ? "bg-emerald-500 text-white hover:bg-emerald-400"
-                    : "border border-slate-600 bg-slate-800/80 text-slate-100 hover:border-slate-500 hover:bg-slate-700"
-                } ${!mediaIsReleased ? "cursor-not-allowed opacity-50" : ""}`}>
-                {watched ? <Check size={17} /> : <Film size={17} />}
-                Дивився
-              </button>
-
               <div ref={listMenuRef} className="relative">
                 <button
                   ref={listMenuButtonRef}
