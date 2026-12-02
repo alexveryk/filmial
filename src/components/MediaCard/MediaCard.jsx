@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Check, Film, Star } from "lucide-react";
+import { Bookmark, Check, Film, Star } from "lucide-react";
 import { MediaActions } from "../MediaActions/MediaActions";
 import { useAppSelector } from "../../app/hooks";
 import { selectIsWatched } from "../../features/watched/watchedSlice";
+import { selectCustomListIds } from "../../features/customLists/customListsSlice";
 
 export const MediaCard = ({ items, linkTo }) => {
   const [hasPoster, setHasPoster] = useState(Boolean(items.poster_path));
@@ -12,6 +13,9 @@ export const MediaCard = ({ items, linkTo }) => {
   const releaseYear = releaseDate ? releaseDate.slice(0, 4) : null;
   const isWatched = useAppSelector((state) =>
     selectIsWatched(state, items.id),
+  );
+  const customListIds = useAppSelector((state) =>
+    selectCustomListIds(state, items.id),
   );
 
   return (
@@ -51,14 +55,29 @@ export const MediaCard = ({ items, linkTo }) => {
                 </span>
               )}
 
-            {isWatched && (
-              <span
-                className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-lg border border-emerald-300/20 bg-emerald-500 px-2 py-1 text-xs font-bold text-white shadow-lg shadow-emerald-950/30"
-                title="Переглянуто"
-              >
-                <Check size={13} strokeWidth={3} aria-hidden="true" />
-                Переглянуто
-              </span>
+            {(isWatched || customListIds.length > 0) && (
+              <div className="absolute left-2 top-2 flex flex-col items-start gap-1.5">
+                {isWatched && (
+                  <span
+                    className="inline-flex items-center gap-1 rounded-lg border border-emerald-300/20 bg-emerald-500 px-2 py-1 text-xs font-bold text-white shadow-lg shadow-emerald-950/30"
+                    title="Переглянуто"
+                  >
+                    <Check size={13} strokeWidth={3} aria-hidden="true" />
+                    Переглянуто
+                  </span>
+                )}
+                {customListIds.length > 0 && (
+                  <span
+                    className="inline-flex items-center gap-1 rounded-lg border border-blue-300/20 bg-blue-600 px-2 py-1 text-xs font-bold text-white shadow-lg shadow-blue-950/30"
+                    title={`Додано до ${customListIds.length} ${customListIds.length === 1 ? "папки" : "папок"}`}
+                    aria-label={`Додано до ${customListIds.length} ${customListIds.length === 1 ? "папки" : "папок"}`}
+                  >
+                    <Bookmark size={13} fill="currentColor" aria-hidden="true" />
+                    У списку
+                    {customListIds.length > 1 && ` · ${customListIds.length}`}
+                  </span>
+                )}
+              </div>
             )}
 
             <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-slate-950/90 to-transparent" />

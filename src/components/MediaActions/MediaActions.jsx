@@ -250,19 +250,15 @@ export const MediaActions = ({ items, variant = "card" }) => {
           onClick={toggleMenu}
           aria-expanded={isOpen}
           aria-haspopup="menu"
-          aria-label={`Додати «${title}» до списку`}
-          title="Додати до списку"
+          aria-label={`Керувати списками для «${title}»`}
+          title="Додати або прибрати зі списків"
           className={`inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-lg font-semibold text-white transition-colors hover:bg-blue-400 ${
             isHero
               ? "gap-2 rounded-xl bg-blue-500 px-4 py-3 text-sm"
-              : `relative h-9 w-9 rounded-xl border p-0 backdrop-blur transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300 ${
-                  selectedListIds.length
-                    ? "border-emerald-300/50 bg-emerald-500/90"
-                    : "border-blue-300/30 bg-blue-500/90"
-                }`
+              : "relative h-9 w-9 rounded-xl border border-blue-300/30 bg-blue-500/90 p-0 backdrop-blur transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300"
           }`}
         >
-          {selectedListIds.length ? (
+          {isHero && selectedListIds.length ? (
             <Check size={17} aria-hidden="true" />
           ) : (
             <Plus size={17} aria-hidden="true" />
