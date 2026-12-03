@@ -5,6 +5,9 @@ import { MediaActions } from "../MediaActions/MediaActions";
 import { useAppSelector } from "../../app/hooks";
 import { selectIsWatched } from "../../features/watched/watchedSlice";
 import { selectCustomListIds } from "../../features/customLists/customListsSlice";
+import { selectIsWatchLater } from "../../features/watchLater/watchLaterSlice";
+import { selectIsFavorite } from "../../features/favorites/favoritesSlice";
+import { selectIsWatchNow } from "../../features/watchNow/watchNowSlice";
 
 export const MediaCard = ({ items, linkTo }) => {
   const [hasPoster, setHasPoster] = useState(Boolean(items.poster_path));
@@ -17,6 +20,21 @@ export const MediaCard = ({ items, linkTo }) => {
   const customListIds = useAppSelector((state) =>
     selectCustomListIds(state, items.id),
   );
+  const isWatchLater = useAppSelector((state) =>
+    selectIsWatchLater(state, items.id),
+  );
+  const isFavorite = useAppSelector((state) =>
+    selectIsFavorite(state, items.id),
+  );
+  const isWatchNow = useAppSelector((state) =>
+    selectIsWatchNow(state, items.id),
+  );
+  const listCount =
+    customListIds.length +
+    Number(isWatchLater) +
+    Number(isFavorite) +
+    Number(isWatchNow);
+  const isInList = listCount > 0;
 
   return (
     <article
@@ -55,26 +73,27 @@ export const MediaCard = ({ items, linkTo }) => {
                 </span>
               )}
 
-            {(isWatched || customListIds.length > 0) && (
+            {(isWatched || isInList) && (
               <div className="absolute left-2 top-2 flex flex-col items-start gap-1.5">
                 {isWatched && (
                   <span
                     className="inline-flex items-center gap-1 rounded-lg border border-emerald-300/20 bg-emerald-500 px-2 py-1 text-xs font-bold text-white shadow-lg shadow-emerald-950/30"
                     title="Переглянуто"
+                    aria-label="Переглянуто"
                   >
                     <Check size={13} strokeWidth={3} aria-hidden="true" />
                     Переглянуто
                   </span>
                 )}
-                {customListIds.length > 0 && (
+                {isInList && (
                   <span
                     className="inline-flex items-center gap-1 rounded-lg border border-blue-300/20 bg-blue-600 px-2 py-1 text-xs font-bold text-white shadow-lg shadow-blue-950/30"
-                    title={`Додано до ${customListIds.length} ${customListIds.length === 1 ? "папки" : "папок"}`}
-                    aria-label={`Додано до ${customListIds.length} ${customListIds.length === 1 ? "папки" : "папок"}`}
+                    title={`Додано до списку${listCount > 1 ? ` (${listCount} позначки)` : ""}`}
+                    aria-label={`Додано до списку${listCount > 1 ? ` (${listCount} позначки)` : ""}`}
                   >
                     <Bookmark size={13} fill="currentColor" aria-hidden="true" />
                     У списку
-                    {customListIds.length > 1 && ` · ${customListIds.length}`}
+                    {listCount > 1 && ` · ${listCount}`}
                   </span>
                 )}
               </div>

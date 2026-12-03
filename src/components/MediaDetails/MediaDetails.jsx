@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { useLocation, useParams } from "react-router-dom";
 import {
   CalendarDays,
+  Bookmark,
   Check,
   Clock3,
   ExternalLink,
@@ -188,6 +189,11 @@ export const MediaDetails = () => {
     ...(isFavorite ? [3] : []),
     ...(isWatchLater ? [4] : []),
   ];
+  const listCount =
+    customListIds.length +
+    Number(isWatchNow) +
+    Number(isFavorite) +
+    Number(isWatchLater);
   const releaseDate =
     mediaDetails?.release_date || mediaDetails?.first_air_date || "";
   const mediaIsReleased = isReleased(releaseDate);
@@ -492,6 +498,26 @@ export const MediaDetails = () => {
                 <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-slate-950/50 px-4 py-3 text-sm text-slate-300">
                   <Clock3 size={16} className="text-blue-300" />
                   {runtime} хв.
+                </span>
+              )}
+              {watched && (
+                <span
+                  className="inline-flex items-center gap-2 rounded-full border border-emerald-300/20 bg-emerald-500 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-950/30"
+                  aria-label="Переглянуто"
+                >
+                  <Check size={16} strokeWidth={3} aria-hidden="true" />
+                  Переглянуто
+                </span>
+              )}
+              {listCount > 0 && (
+                <span
+                  className="inline-flex items-center gap-2 rounded-full border border-blue-300/20 bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-blue-950/30"
+                  title={`Додано до списку${listCount > 1 ? ` (${listCount} позначки)` : ""}`}
+                  aria-label={`Додано до списку${listCount > 1 ? ` (${listCount} позначки)` : ""}`}
+                >
+                  <Bookmark size={16} fill="currentColor" aria-hidden="true" />
+                  У списку
+                  {listCount > 1 && ` · ${listCount}`}
                 </span>
               )}
             </div>
