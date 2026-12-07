@@ -53,6 +53,44 @@ export const tmdbApi = createApi({
         params: withLanguage({ page }),
       }),
     }),
+    getCatalogMedia: builder.query({
+      query: ({ mediaType, page = 1, filters, hasActiveFilters }) => {
+        if (!hasActiveFilters) {
+          return mediaType === "movie"
+            ? {
+                url: "trending/movie/day",
+                params: withLanguage({ page }),
+              }
+            : {
+                url: "tv/popular",
+                params: withLanguage({ page }),
+              };
+        }
+
+        const isMovie = mediaType === "movie";
+        const params = {
+          page,
+          sort_by: filters.sortBy,
+          include_adult: false,
+        };
+        if (filters.genreId) params.with_genres = filters.genreId;
+        if (filters.year) {
+          params[isMovie ? "primary_release_year" : "first_air_date_year"] =
+            filters.year;
+        }
+        if (filters.minRating) {
+          params["vote_average.gte"] = filters.minRating;
+        }
+        if (filters.sortBy === "vote_average.desc") {
+          params["vote_count.gte"] = 50;
+        }
+
+        return {
+          url: `discover/${mediaType}`,
+          params: withLanguage(params),
+        };
+      },
+    }),
     searchMovies: builder.query({
       query: ({ query, page = 1 }) => ({
         url: "search/movie",
@@ -168,6 +206,7 @@ export const {
   useGetNowPlayingMoviesQuery,
   useGetMoviesByGenreQuery,
   useGetPopularSeriesQuery,
+  useGetCatalogMediaQuery,
   useSearchMoviesQuery,
   useSearchMultiQuery,
   useGetMediaDetailsQuery,

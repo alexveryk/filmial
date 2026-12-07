@@ -4,8 +4,13 @@ import { MediaList } from "../../MediaList/MediaList";
 import { Button } from "../../Button/Button";
 import { incrementPage } from "../../../services/incrementPage";
 import { Spinner } from "../../Spiner/Spiner";
-import { useGetTrendingMoviesQuery } from "../../../services/tmdbApi";
+import { useGetCatalogMediaQuery } from "../../../services/tmdbApi";
 import { toast } from "sonner";
+import { CatalogFilters } from "../../CatalogFilters/CatalogFilters";
+import {
+  hasActiveCatalogFilters,
+  initialCatalogFilters,
+} from "../../CatalogFilters/filterConfig";
 import {
   readListSnapshot,
   saveListSnapshot,
@@ -18,18 +23,26 @@ export const Movies = () => {
   const [initialSnapshot] = useState(() => readListSnapshot(MOVIES_LIST_KEY));
   const [movies, setMovies] = useState(initialSnapshot.items);
   const [page, setPage] = useState(initialSnapshot.page);
+  const [filters, setFilters] = useState({ ...initialCatalogFilters });
+  const hasActiveFilters = hasActiveCatalogFilters(filters);
   const {
     currentData,
     isLoading,
     isFetching,
     isError,
     refetch,
-  } = useGetTrendingMoviesQuery(page);
+  } = useGetCatalogMediaQuery({
+    mediaType: "movie",
+    page,
+    filters,
+    hasActiveFilters,
+  });
   useRestoreListScroll(MOVIES_LIST_KEY, movies.length > 0);
 
   useEffect(() => {
+    if (hasActiveFilters) return;
     saveListSnapshot(MOVIES_LIST_KEY, movies, page);
-  }, [movies, page]);
+  }, [hasActiveFilters, movies, page]);
 
   useEffect(() => {
     if (isError) {
@@ -56,6 +69,12 @@ export const Movies = () => {
     });
   }, [currentData, isError, page, refetch]);
 
+  const handleFiltersChange = (nextFilters) => {
+    setFilters(nextFilters);
+    setMovies([]);
+    setPage(1);
+  };
+
   return (
     <section className="py-8 sm:py-10" aria-labelledby="movies-heading">
       <div className="mb-8 flex items-center justify-between gap-4 sm:mb-10">
@@ -78,29 +97,46 @@ export const Movies = () => {
         </div>
       </div>
 
-      {movies.length === 0 && isLoading && <Spinner />}
-
-      {movies.length > 0 && (
-        <MediaList mediaItems={movies} listType="movies" />
-      )}
-
-      {!isLoading && !isError && movies.length === 0 && (
-        <p className="py-12 text-center text-slate-400">
-          Фільмів поки немає. Спробуйте оновити сторінку пізніше.
-        </p>
-      )}
-
-      {isFetching && movies.length > 0 && <Spinner />}
-
-      {!isFetching && !isError && movies.length > 0 && (
-        <div className="flex justify-center pb-4 pt-2">
-          <Button
-            text="Завантажити ще"
-            disabled={isFetching}
-            onClick={() => incrementPage(setPage)}
+      <div className="grid items-start gap-6 lg:grid-cols-[17rem_minmax(0,1fr)]">
+        <div className="lg:sticky lg:top-24">
+          <CatalogFilters
+            mediaType="movie"
+            value={filters}
+            onChange={handleFiltersChange}
           />
         </div>
-      )}
+
+        <div className="min-w-0">
+          {movies.length === 0 && (isLoading || isFetching) && <Spinner />}
+
+          {movies.length > 0 && (
+            <MediaList mediaItems={movies} listType="movies" />
+          )}
+
+          {!isLoading && !isFetching && !isError && movies.length === 0 && (
+            <p className="py-12 text-center text-slate-400">
+              {hasActiveFilters
+                ? "За вибраними фільтрами фільмів не знайдено."
+                : "Фільмів поки немає. Спробуйте оновити сторінку пізніше."}
+            </p>
+          )}
+
+          {isFetching && movies.length > 0 && <Spinner />}
+
+          {!isFetching &&
+            !isError &&
+            movies.length > 0 &&
+            page < (currentData?.total_pages || 1) && (
+              <div className="flex justify-center pb-4 pt-2">
+                <Button
+                  text="Завантажити ще"
+                  disabled={isFetching}
+                  onClick={() => incrementPage(setPage)}
+                />
+              </div>
+            )}
+        </div>
+      </div>
     </section>
   );
 };
