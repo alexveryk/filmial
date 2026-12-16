@@ -1,9 +1,13 @@
-import { useState } from "react";
-import { Link, NavLink } from "react-router-dom";
-import { Clapperboard, Menu, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import { Bell, Clapperboard, Menu, X } from "lucide-react";
+import { useSelector } from "react-redux";
 import { Container } from "../Container/Container";
 import { SearchBar } from "../SearchBar/SearchBar";
 import { AuthButton } from "../AuthButton/AuthButton";
+import { selectAuthUid } from "../../features/auth/authSlice";
+import { useMovieGroups } from "../../app/movieGroupsContext.js";
+import { markMovieGroupNotificationRead } from "../../services/firebaseMovieGroups";
 
 const links = [
   { to: "/", label: "Головна", end: true },
@@ -20,8 +24,46 @@ const navLinkClass = ({ isActive }) =>
 
 export const Header = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const notificationsRef = useRef(null);
+  const navigate = useNavigate();
+  const uid = useSelector(selectAuthUid);
+  const { notifications } = useMovieGroups();
+  const unreadNotifications = notifications.filter(
+    (notification) => !notification.read,
+  );
 
   const closeMobileMenu = () => setIsMobileMenuOpen(false);
+
+  useEffect(() => {
+    if (!isNotificationsOpen) return undefined;
+    const handlePointerDown = (event) => {
+      if (!notificationsRef.current?.contains(event.target)) {
+        setIsNotificationsOpen(false);
+      }
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") setIsNotificationsOpen(false);
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isNotificationsOpen]);
+
+  const openNotifications = () => {
+    setIsNotificationsOpen((isOpen) => !isOpen);
+  };
+
+  const openNotification = (notification) => {
+    setIsNotificationsOpen(false);
+    void markMovieGroupNotificationRead(notification).catch((error) => {
+      console.error("Не вдалося позначити сповіщення прочитаним:", error);
+    });
+    navigate("/profile?section=groups");
+  };
 
   return (
     <header className="sticky mb-4 top-0 z-40 border-b border-slate-800/80 bg-slate-950/95 text-white backdrop-blur-xl">
@@ -48,6 +90,59 @@ export const Header = () => {
           </nav>
 
           <SearchBar className="ml-auto hidden md:block" />
+          {uid && (
+            <div ref={notificationsRef} className="relative">
+              <button
+                type="button"
+                onClick={openNotifications}
+                aria-label="Сповіщення спільних добірок"
+                aria-expanded={isNotificationsOpen}
+                className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-700 text-slate-200 transition-colors hover:bg-slate-800"
+              >
+                <Bell size={18} aria-hidden="true" />
+                {unreadNotifications.length > 0 && (
+                  <span className="absolute -right-1 -top-1 flex min-h-5 min-w-5 items-center justify-center rounded-full bg-blue-500 px-1 text-[10px] font-bold text-white ring-2 ring-slate-950">
+                    {unreadNotifications.length > 99
+                      ? "99+"
+                      : unreadNotifications.length}
+                  </span>
+                )}
+              </button>
+              {isNotificationsOpen && (
+                <div className="absolute right-0 top-full mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-slate-700 bg-slate-950 shadow-2xl shadow-black/50">
+                  <div className="border-b border-slate-800 px-4 py-3">
+                    <p className="text-sm font-bold text-white">Сповіщення</p>
+                  </div>
+                  {notifications.length ? (
+                    <div className="max-h-96 overflow-y-auto p-2">
+                      {notifications.map((notification) => (
+                        <button
+                          key={notification.id}
+                          type="button"
+                          onClick={() => openNotification(notification)}
+                          className={`w-full rounded-xl px-3 py-3 text-left transition-colors hover:bg-slate-800 ${
+                            notification.read
+                              ? "text-slate-400"
+                              : "bg-blue-500/10 text-white"
+                          }`}
+                        >
+                          <span className="block text-sm">
+                            У групі «{notification.groupName}» додано
+                            <br />
+                            <strong>{notification.title}</strong>
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="px-4 py-6 text-center text-sm text-slate-400">
+                      Нових сповіщень немає.
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
           <AuthButton className="hidden md:inline-flex" />
 
           <button

@@ -236,12 +236,87 @@ export const toggleMovieGroupPick = (groupId, uid, movie, isSelected) => {
     title: movie.title || movie.name || "Без назви",
     posterPath: movie.poster_path || null,
   };
+  return (async () => {
+    const database = requireFirestore();
+    const memberRef = doc(database, "movieGroups", groupId, "members", uid);
+
+    if (isSelected) {
+      await updateDoc(memberRef, {
+        selectedMovies: arrayRemove(selection),
+      });
+      return;
+    }
+
+    const [groupSnapshot, membersSnapshot] = await Promise.all([
+      getDoc(doc(database, "movieGroups", groupId)),
+      getDocs(collection(database, "movieGroups", groupId, "members")),
+    ]);
+    if (!groupSnapshot.exists()) {
+      throw new Error("Спільну добірку не знайдено.");
+    }
+
+    const batch = writeBatch(database);
+    batch.update(memberRef, {
+      selectedMovies: arrayUnion(selection),
+    });
+
+    membersSnapshot.docs
+      .map((memberDocument) => memberDocument.data())
+      .filter((member) => member.uid && member.uid !== uid)
+      .forEach((member) => {
+        const notificationRef = doc(
+          collection(database, "movieGroups", groupId, "notifications"),
+        );
+        batch.set(notificationRef, {
+          recipientUid: member.uid,
+          actorUid: uid,
+          groupId,
+          groupName: groupSnapshot.data().name || "Спільна добірка",
+          mediaId: selection.mediaId,
+          title: selection.title,
+          posterPath: selection.posterPath,
+          type: "movie_added",
+          read: false,
+          createdAt: serverTimestamp(),
+        });
+      });
+
+    await batch.commit();
+  })();
+};
+
+export const subscribeMovieGroupNotifications = (uid, onNotifications, onError) =>
+  onSnapshot(
+    query(
+      collectionGroup(requireFirestore(), "notifications"),
+      where("recipientUid", "==", uid),
+    ),
+    (notificationSnapshot) =>
+      onNotifications(
+        notificationSnapshot.docs
+          .map((notificationDocument) => ({
+            id: notificationDocument.id,
+            ...notificationDocument.data(),
+          }))
+          .sort((first, second) => {
+            const firstTime = first.createdAt?.toMillis?.() || 0;
+            const secondTime = second.createdAt?.toMillis?.() || 0;
+            return secondTime - firstTime;
+          }),
+      ),
+    onError,
+  );
+
+export const markMovieGroupNotificationRead = (notification) => {
+  if (!notification?.groupId || !notification?.id) return Promise.resolve();
   return updateDoc(
-    doc(requireFirestore(), "movieGroups", groupId, "members", uid),
-    {
-      selectedMovies: isSelected
-        ? arrayRemove(selection)
-        : arrayUnion(selection),
-    },
+    doc(
+      requireFirestore(),
+      "movieGroups",
+      notification.groupId,
+      "notifications",
+      notification.id,
+    ),
+    { read: true },
   );
 };

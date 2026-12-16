@@ -86,6 +86,11 @@ service cloud.firestore {
         && resource.data.uid == request.auth.uid;
     }
 
+    match /{path=**}/notifications/{notificationId} {
+      allow get, list: if request.auth != null
+        && resource.data.recipientUid == request.auth.uid;
+    }
+
     match /movieGroups/{groupId} {
       allow read: if isMovieGroupMember(groupId);
       allow create: if request.auth != null
@@ -147,6 +152,41 @@ service cloud.firestore {
                 || !existsAfter(
                   /databases/$(database)/documents/movieGroups/$(groupId)
                 ))));
+      }
+
+      match /notifications/{notificationId} {
+        allow get: if request.auth != null
+              && isMovieGroupMember(groupId)
+              && resource.data.recipientUid == request.auth.uid;
+        allow list: if request.auth != null
+              && isMovieGroupMember(groupId)
+              && resource.data.recipientUid == request.auth.uid;
+        allow create: if request.auth != null
+              && isMovieGroupMember(groupId)
+              && request.resource.data.keys().hasOnly([
+                'recipientUid',
+                'actorUid',
+                'groupId',
+                'groupName',
+                'mediaId',
+                'title',
+                'posterPath',
+                'type',
+                'read',
+                'createdAt'
+              ])
+              && request.resource.data.recipientUid is string
+              && request.resource.data.recipientUid != request.auth.uid
+              && request.resource.data.actorUid == request.auth.uid
+              && request.resource.data.groupId == groupId
+              && request.resource.data.type == 'movie_added'
+              && request.resource.data.read == false;
+        allow update: if request.auth != null
+              && resource.data.recipientUid == request.auth.uid
+              && request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(['read'])
+              && request.resource.data.read == true;
+        allow delete: if false;
       }
     }
   }

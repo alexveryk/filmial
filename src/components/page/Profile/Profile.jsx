@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { toast } from "sonner";
 import { confirmWithToast } from "../../../utils/confirmWithToast";
@@ -74,9 +75,19 @@ const ProfileMediaCard = ({ mediaId }) => {
 
 export const Profile = () => {
   const dispatch = useAppDispatch();
+  const [searchParams] = useSearchParams();
   const profile = useSelector(selectUserProfile);
   const [activeProfileSection, setActiveProfileSection] =
     useState("library");
+
+  useEffect(() => {
+    const requestedSection = searchParams.get("section");
+    if (
+      ["library", "lists", "friends", "groups"].includes(requestedSection)
+    ) {
+      setActiveProfileSection(requestedSection);
+    }
+  }, [searchParams]);
   const favorites = useSelector((state) => state.favorites.byMediaId);
   const watched = useSelector((state) => state.watched.byMediaId);
   const watchLater = useSelector((state) => state.watchLater.byMediaId);
